@@ -50,6 +50,10 @@ windows/runner/    原生 Toast、悬浮时间条窗口
 test/              189 项单元 / 组件测试
 ```
 
+## 重新维护
+
+换机器 / 环境被清空后怎么把工具链装回来、签名材料放在哪、怎么出包，见 [`docs/REBUILD.md`](docs/REBUILD.md)。
+
 ## 开发与构建
 
 ```bash
