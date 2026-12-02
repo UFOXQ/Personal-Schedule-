@@ -37,8 +37,10 @@ class _StripPreviewState extends ConsumerState<StripPreview> {
     prefs.stripShowLeft,
     prefs.stripShowRight,
     timeline.dateKey,
-    timeline.blocks.length,
-    timeline.blocks.fold<int>(0, (sum, b) => sum + b.startMin + b.durationMin),
+    timeline.effectiveHiddenLanes.map((lane) => lane.id).join(','),
+    timeline.blocks
+        .map((b) => '${b.id}:${b.done}:${b.startMin}:${b.durationMin}')
+        .join(','),
   ].join('|');
 
   Future<void> _render(UiPrefs prefs, TimelineState timeline, bool light) async {

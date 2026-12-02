@@ -14,6 +14,16 @@ import '../../domain/strip_image.dart';
 import '../../domain/timeline_strip.dart';
 import '../../features/settings/ui_prefs.dart';
 
+/// 只用来听系统明暗切换的小观察者
+class _BrightnessObserver with WidgetsBindingObserver {
+  _BrightnessObserver(this.onChange);
+
+  final VoidCallback onChange;
+
+  @override
+  void didChangePlatformBrightness() => onChange();
+}
+
 /// 时间条在哪些端上开着
 class StripState {
   const StripState({this.phone = false, this.desktop = false});
@@ -46,6 +56,16 @@ class StripController extends Notifier<StripState> {
       _timer = null;
     });
     unawaited(_restore());
+    // 系统切深/浅色时立刻重推，别等 5 秒 ticker（小组件还要等更久）。
+    // 注意：不能用 platformDispatcher.onPlatformBrightnessChanged ——
+    // 那是 WidgetsBinding 自己注册的，覆盖掉会让主题/MediaQuery 不再跟随系统。
+    final observer = _BrightnessObserver(() {
+      if (state.any) unawaited(_push(forceWidget: true));
+    });
+    WidgetsBinding.instance.addObserver(observer);
+    ref.onDispose(() {
+      WidgetsBinding.instance.removeObserver(observer);
+    });
     return const StripState();
   }
 
@@ -107,10 +127,13 @@ class StripController extends Notifier<StripState> {
     });
   }
 
-  Future<void> _push() async {
+  Future<void> _push({bool forceWidget = false}) async {
     final payload = _payload();
     final json = jsonEncode(payload.toJson());
-    final style = _style();
+    final light =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.light;
+    final style = _style(light: light);
 
     if (Platform.isAndroid) {
       // Binder 单次事务有上限，传压缩后的 PNG（约 20KB）
@@ -118,14 +141,9 @@ class StripController extends Notifier<StripState> {
       await _call('update', <String, Object?>{'payload': json, 'png': png});
       _pushCount++;
       // 小组件写盘比较重，5 分钟刷一次就够；通知靠上面的实时推送
-      if (_pushCount % 10 == 1) {
-        final light =
-            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-                Brightness.light;
-        final widgetPng = await renderStripPng(
-          payload,
-          style: _style(light: light),
-        );
+      if (forceWidget || _pushCount % 10 == 1) {
+        // 小组件和通知用同一套明暗，别一个浅一个深
+        final widgetPng = await renderStripPng(payload, style: style);
         await _pushWidget(json, widgetPng);
       }
       return;
