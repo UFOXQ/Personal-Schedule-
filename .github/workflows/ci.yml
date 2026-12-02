@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -61,3 +62,24 @@ jobs:
         with:
           name: tnt-apk
           path: build/app/outputs/flutter-apk/*-release.apk
+
+  build-windows:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: analyze-test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Zip release folder
+        shell: pwsh
+        run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath tnt-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tnt-windows
+          path: tnt-windows-x64.zip

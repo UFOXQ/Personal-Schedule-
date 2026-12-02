@@ -92,7 +92,7 @@ storeFile=<keystore 的绝对路径，例如 C:/keys/tnt-release.jks>
 
 ## 版本
 
-- 版本号在 `pubspec.yaml` 的 `version: 0.2.2+32`（语义版本 + versionCode）
+- 版本号在 `pubspec.yaml` 的 `version: 0.2.3+33`（语义版本 + versionCode）
 - 升级安装要求 versionCode 严格递增；从 debug 签名切到正式签名，因为签名不同，**必须先卸载旧包**再装。
 
 ## 开发方式
